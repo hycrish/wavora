@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}video,img{width:100%;height:100%;object-fit:cover}</style>
+<body><script>
+const u=new URLSearchParams(location.search).get('u'), v=/\.(mp4|webm)$/i.test(u);
+const e=document.createElement(v?'video':'img');
+if(v) e.muted=e.loop=e.autoplay=true;
+e.src=u; document.body.append(e);
+chrome.webview.addEventListener('message',m=>{ if(v) m.data==='pause'?e.pause():e.paused&&e.play(); });
+</script>

@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wavora</title><link rel="icon" href="logo.svg">
+<style>
+:root{color-scheme:dark;--bg:#121011c2;--panel:#1b1819b8;--card:#ffffff12;--line:#ffffff1f;--tile:210px;--text:#f3efea;--dim:#9c928d;--rose:#c0646a}
+*{box-sizing:border-box;margin:0}
+body{height:100vh;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:100%;gap:16px;padding:16px;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:10px 18px;transition:background-color .15s,border-color .15s}
+button:hover{border-color:var(--rose)}:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+aside{background:var(--panel);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto}
+h1{font:700 22px "Segoe UI Variable Display","Segoe UI",sans-serif}
+#view{aspect-ratio:16/10;background:var(--card);border-radius:18px;overflow:hidden;flex:none;box-shadow:0 18px 40px #0008}
+#view>*{width:100%;height:100%;object-fit:cover}
+#name{font:600 20px "Segoe UI Variable Display","Segoe UI",sans-serif;overflow-wrap:anywhere}#meta,#status{color:var(--dim);text-transform:capitalize}
+#apply{background:var(--rose);border-color:var(--rose);color:#fff;padding:13px;font-weight:600}#apply:disabled{opacity:.4;cursor:default}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row button{white-space:nowrap}
+#status{margin-top:auto;text-transform:none;overflow-wrap:anywhere}
+main{display:flex;flex-direction:column;min-height:0;min-width:0;gap:14px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;background:var(--panel);border-radius:99px;padding:4px}.tabs button{border:0;background:none}.tabs [aria-pressed=true]{background:var(--rose);color:#fff}
+input{flex:1;min-width:150px;padding:11px 18px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
+h2{font:700 26px "Segoe UI Variable Display","Segoe UI",sans-serif}
+#grid{flex:1;overflow:auto;padding:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--tile),100%),1fr));grid-auto-rows:max-content;gap:14px;align-content:start}
+.tile{position:relative;height:calc(var(--tile)*.68);padding:0;border:0;border-radius:18px;overflow:hidden;text-align:left;background:var(--card);min-width:0}
+.sec{grid-column:1/-1;align-self:end;padding-top:12px;border-top:1px solid var(--line);font:600 16px "Segoe UI Variable Display","Segoe UI",sans-serif}
+.sec:first-child{border:0;padding:0}
+.tile[aria-pressed=true]{box-shadow:0 0 0 3px var(--rose)}
+.shot,.shot>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot>*{transition:transform .35s ease-out}.tile:hover .shot>*{transform:scale(1.06)}
+.cap{position:absolute;inset:auto 0 0;padding:30px 14px 11px;background:linear-gradient(#0000,#000c)}
+.cap b,.cap small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}.cap small{color:#d0c6c0}
+h1{display:flex;gap:12px;align-items:center}h1 img{width:44px;height:44px}h1 i{font-style:normal;color:var(--rose)}h1 small{display:block;font:500 10px "Segoe UI",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+dialog{margin:auto;width:min(360px,90vw);padding:22px;border:1px solid var(--line);border-radius:20px;background:#211d1e;color:var(--text)}dialog::backdrop{background:#000a}
+dialog input{width:100%;margin:14px 0}dialog .row{direction:rtl}[hidden]{display:none!important}
+input[type=range]{flex:0 0 110px;min-width:0;padding:0;border:0;accent-color:var(--rose)}
+#empty{grid-column:1/-1;min-height:300px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:24px;color:var(--dim);text-align:center;padding:20px}
+@media(max-width:900px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}main{order:-1}
+aside{display:grid;grid-template-columns:130px 1fr 1fr;align-items:center;padding:12px;gap:8px}h1{display:none}#view{grid-row:span 3}#status{grid-column:2/4}#edit{grid-column:2/4}}
+@media(max-width:700px){input[type=range]{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<aside><h1><img src="logo.svg" alt=""><span>Wavo<i>ra</i><small>Wallpaper engine</small></span></h1><div id="view"></div><div><div id="name">Select a wallpaper</div><div id="meta"></div></div>
+<button id="apply" disabled>Apply wallpaper</button><div class="row"><button id="pause" data-m="pause">Pause</button><button data-m="stop">Stop live</button></div><div class="row" id="edit" hidden><button id="ren">Rename</button><button id="del">Remove</button></div><div id="status" role="status"></div></aside>
+<main><header><div class="tabs"><button data-s="all" aria-pressed="true">All wallpapers</button><button data-s="mine" aria-pressed="false">My wallpapers</button></div><div class="tabs"><button data-f="all" aria-pressed="true">All</button><button data-f="still" aria-pressed="false">Static</button><button data-f="live" aria-pressed="false">Live</button></div>
+<input id="q" type="search" placeholder="Search wallpapers" aria-label="Search wallpapers"><input id="size" type="range" min="150" max="320" value="210" aria-label="Preview size"><button data-m="folder">Add folder</button><button data-m="file">Add file</button></header>
+<h2 id="title">All wallpapers</h2><div id="grid"></div></main>
+<dialog id="dlg"><form method="dialog"><h3 id="dt"></h3><input id="dn" maxlength="100" aria-label="Name"><div class="row"><button value="ok">Confirm</button><button value="no">Cancel</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s), host=chrome.webview, send=m=>host.postMessage(m);
+let items=[], filter='all', section='all', picked=null;
+function media(w,thumb){
+  const video=w.t==='video', e=document.createElement(video?'video':'img');
+  if(video){e.muted=e.loop=true;e.preload='metadata';e.src=w.u+(thumb?'#t=0.5':'');if(!thumb)e.autoplay=true}
+  else{e.decoding='async';e.alt='';e.src=w.u}
+  return e;
+}
+// Only tiles near the screen hold media, so large libraries stay light.
+const io=new IntersectionObserver(es=>es.forEach(x=>{
+  const s=x.target;
+  if(x.isIntersecting){ if(!s.firstChild) s.append(media(s.w,true)); }
+  else if(s.firstChild){ s.firstChild.removeAttribute('src'); if(s.firstChild.load) s.firstChild.load(); s.replaceChildren(); }
+}),{root:$('#grid'),rootMargin:'300px'});
+function select(w,tile){
+  picked=w;
+  document.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',t===tile));
+  $('#view').replaceChildren(media(w));
+  $('#name').textContent=label(w);
+  $('#meta').textContent=(w.t==='image'?'Static':'Live')+', '+(w.c==='library'?'imported':w.c);
+  $('#apply').disabled=false;
+  $('#edit').hidden=!w.m;
+}
+// In the "All" view, static and live wallpapers get their own section.
+function grouped(list){
+  if(filter!=='all') return list;
+  return [['Static wallpapers',w=>w.t==='image'],['Live wallpapers',w=>w.t!=='image']]
+    .flatMap(([title,match])=>{const part=list.filter(match); return part.length?[title,...part]:[]});
+}
+const label=w=>w.n.replace(/-/g,' ');
+function render(){
+  io.disconnect();
+  const q=$('#q').value.toLowerCase();
+  const list=items.filter(w=>(section==='all'||w.m)&&(filter==='all'||(filter==='live')!==(w.t==='image'))&&(w.n+' '+w.c).toLowerCase().includes(q));
+  $('#grid').replaceChildren(...grouped(list).map(w=>{
+    if(typeof w==='string'){const h=document.createElement('h3'); h.className='sec'; h.textContent=w; return h}
+    const t=document.createElement('button'), s=document.createElement('span'), b=document.createElement('b'), c=document.createElement('small');
+    const cap=document.createElement('span'); cap.className='cap'; t.className='tile'; s.className='shot'; s.w=w; b.textContent=label(w); c.textContent=w.c==='library'?'Imported':w.c;
+    t.setAttribute('aria-pressed',picked&&picked.u===w.u);
+    cap.append(b,c); t.append(s,cap); io.observe(s);
+    t.onclick=()=>select(w,t);
+    t.ondblclick=()=>send('apply|'+w.i);
+    t.onmouseenter=()=>s.firstChild?.play?.().catch(()=>{});
+    t.onmouseleave=()=>s.firstChild?.pause?.();
+    return t;
+  }));
+  if(!list.length){const d=document.createElement('div');d.id='empty';d.textContent='Nothing here yet. Use “Add file” or “Add folder”.';$('#grid').append(d)}
+}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+  filter=b.dataset.f;
+  document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b)); render();
+});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>send(b.dataset.m));
+$('#q').oninput=render;
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{
+  section=b.dataset.s; $('#title').textContent=b.textContent;
+  document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b)); render();
+});
+$('#size').oninput=e=>document.documentElement.style.setProperty('--tile',e.target.value+'px');
+function ask(title,value,done){
+  const d=$('#dlg'); $('#dt').textContent=title; $('#dn').hidden=value===null; $('#dn').value=value||'';
+  d.returnValue=''; d.onclose=()=>d.returnValue==='ok'&&done($('#dn').value); d.showModal();
+}
+function clearPick(){ picked=null; $('#view').replaceChildren(); $('#name').textContent='Select a wallpaper'; $('#meta').textContent=''; $('#apply').disabled=true; $('#edit').hidden=true }
+$('#ren').onclick=()=>{const w=picked; ask('Rename wallpaper',w.n,n=>send('rename|'+w.i+'|'+n))};
+$('#del').onclick=()=>{const w=picked; ask('Remove “'+w.n+'”?',null,()=>{clearPick(); send('remove|'+w.i)})};
+$('#apply').onclick=()=>picked&&send('apply|'+picked.i);
+document.addEventListener('visibilitychange',()=>{const v=$('#view video'); if(v) document.hidden?v.pause():v.play()});
+host.addEventListener('message',({data:d})=>{
+  if(d.type==='list'){items=d.items; const u=d.sel||picked?.u; clearPick(); render(); const i=items.find(w=>w.u===u)||items[0]; if(i) select(i,[...document.querySelectorAll('.tile')].find(t=>t.firstChild.w===i))}
+  else{$('#pause').textContent=d.paused?'Resume':'Pause'; if(d.status)$('#status').textContent=d.status}
+});
+send('ready');
+</script>
